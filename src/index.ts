@@ -169,7 +169,7 @@ class UsersNamespace {
     return request<QuickCheckResult>(this.http, 'get', `/users/${encodeURIComponent(userId)}/check`);
   }
 
-  /** Adjust a user's reputation score. Requires a read/write key. */
+  /** Adjust a user's reputation score. Requires a read/write or admin key. */
   adjustReputation(userId: string, options: ReputationOptions): Promise<ReputationResponse> {
     return request<ReputationResponse>(this.http, 'post', `/users/${encodeURIComponent(userId)}/reputation`, clean(options as any));
   }
@@ -180,13 +180,13 @@ class BansNamespace {
 
   /**
    * Issue a global ban. Recorded instantly; cross-platform enforcement
-   * is queued and processed in the background. Requires a read/write key.
+   * is queued and processed in the background. Requires an admin key.
    */
   create(options: BanOptions): Promise<BanResponse> {
     return request<BanResponse>(this.http, 'post', '/bans', clean(options as any));
   }
 
-  /** Lift a global ban (lifts the whole ban case when one exists). Requires a read/write key. */
+  /** Lift a global ban (lifts the whole ban case when one exists). Requires an admin key. */
   lift(userId: string, reason?: string): Promise<BanResponse> {
     return request<BanResponse>(this.http, 'delete', `/bans/${encodeURIComponent(userId)}`, reason ? { reason } : undefined);
   }
@@ -195,7 +195,7 @@ class BansNamespace {
 class ReportsNamespace {
   constructor(private readonly http: AxiosInstance) {}
 
-  /** Submit a safety report for moderator review. Requires a read/write key. */
+  /** Submit a safety report for moderator review. Requires a read/write or admin key. */
   submit(options: ReportOptions): Promise<ReportResponse> {
     return request<ReportResponse>(this.http, 'post', '/reports', clean(options as any));
   }
@@ -204,7 +204,7 @@ class ReportsNamespace {
 class AppealsNamespace {
   constructor(private readonly http: AxiosInstance) {}
 
-  /** Submit a ban appeal for administrative review. Requires a read/write key. */
+  /** Submit a ban appeal for administrative review. Requires a read/write or admin key. */
   submit(options: AppealOptions): Promise<AppealResponse> {
     return request<AppealResponse>(this.http, 'post', '/appeals', clean(options as any));
   }
@@ -213,7 +213,7 @@ class AppealsNamespace {
 class VerificationsNamespace {
   constructor(private readonly http: AxiosInstance) {}
 
-  /** Submit an age verification request (ID + face photo). Requires a read/write key. */
+  /** Submit an age verification request (ID + face photo). Requires an admin key. */
   submit(options: VerificationOptions): Promise<VerificationResponse> {
     return request<VerificationResponse>(this.http, 'post', '/verifications', clean(options as any));
   }
@@ -241,12 +241,12 @@ class BanlistsNamespace {
     return request<BanlistExportItem[] | string>(this.http, 'get', `/banlists/${encodeURIComponent(listId)}/export`, undefined, { format });
   }
 
-  /** Add a subject to a custom banlist. Requires a read/write key. */
+  /** Add a subject to a custom banlist. Requires an admin key. */
   addEntry(listId: string, entry: BanlistEntryOptions): Promise<BanlistEntryResponse> {
     return request<BanlistEntryResponse>(this.http, 'post', `/banlists/${encodeURIComponent(listId)}/entries`, clean(entry as any));
   }
 
-  /** Remove a subject from a custom banlist by entry id or target id. Requires a read/write key. */
+  /** Remove a subject from a custom banlist by entry id or target id. Requires an admin key. */
   removeEntry(listId: string, targetId: string): Promise<{ success: boolean; deleted: boolean; targetId: string; enforcementQueued: boolean }> {
     return request(this.http, 'delete', `/banlists/${encodeURIComponent(listId)}/entries/${encodeURIComponent(targetId)}`);
   }
@@ -260,12 +260,12 @@ class GuildsNamespace {
     return request<GuildSettingsResponse>(this.http, 'get', `/guilds/${encodeURIComponent(guildId)}/settings`);
   }
 
-  /** Update guild node settings (allowlisted keys only). Requires a read/write key. */
+  /** Update guild node settings (allowlisted keys only). Requires an admin key. */
   updateSettings(guildId: string, settings: GuildSettings, name?: string): Promise<GuildSettingsResponse> {
     return request<GuildSettingsResponse>(this.http, 'put', `/guilds/${encodeURIComponent(guildId)}/settings`, clean({ settings, name } as any));
   }
 
-  /** Re-enforce every globally banned subject into this guild (background). Requires a read/write key. */
+  /** Re-enforce every globally banned subject into this guild (background). Requires an admin key. */
   syncBans(guildId: string): Promise<SyncBansResponse> {
     return request<SyncBansResponse>(this.http, 'post', `/guilds/${encodeURIComponent(guildId)}/sync-bans`);
   }
