@@ -1,0 +1,49 @@
+{
+  "name": "besafe.js",
+  "version": "1.0.0-patch",
+  "description": "Official JavaScript/TypeScript client for the BeSafe Network Developer API v2 — cross-platform safety intelligence and enforcement for Discord & VRChat communities.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "besafe",
+    "besafe-network",
+    "discord",
+    "vrchat",
+    "moderation",
+    "safety",
+    "antiraid",
+    "banlist"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.9"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Besafe-Network/main-network.git",
+    "directory": "besafejs"
+  },
+  "homepage": "https://github.com/Besafe-Network/main-network/tree/main/besafejs",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  }
+}

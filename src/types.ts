@@ -1,0 +1,319 @@
+// ---------------------------------------------------------------------------
+// BeSafe Network Developer API v2 — response & request types
+// ---------------------------------------------------------------------------
+
+export type TrustIndex = 'BLACKLISTED' | 'CAUTION' | 'TRUSTED' | 'ALL CLEAR' | string;
+export type ThreatLevel = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type KeyTier = 'read' | 'write' | 'admin';
+
+export interface VRChatAccountRef {
+  vrchatUserId: string;
+  vrchatUsername: string;
+  isPrimary: boolean;
+}
+
+export interface BanCaseSummary {
+  caseNumber: string;
+  title: string;
+  severity: string;
+  status: string;
+  evidenceCount: number;
+}
+
+export interface UserProfile {
+  found: boolean;
+  id: string | null;
+  username?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  trustIndex: TrustIndex;
+  threatLevel: ThreatLevel;
+  reputation?: {
+    score: number;
+    vouchCount: number;
+    negativeCount: number;
+    warningsCount: number;
+    isTrusted: boolean;
+  };
+  ban?: {
+    isBanned: boolean;
+    reason: string | null;
+    severity: string | null;
+    bannedBy: string | null;
+    bannedAt: string | null;
+    case: BanCaseSummary | null;
+  };
+  flags?: {
+    isDangerous: boolean;
+    isThreat: boolean;
+    isSuspicious: boolean;
+    isTrusted: boolean;
+    isVerified: boolean;
+    isAdult: boolean;
+  };
+  unbanHistory?: any[];
+  vrchatAccounts?: VRChatAccountRef[];
+  watchlistUrl?: string | null;
+  message?: string;
+}
+
+export interface QuickCheckResult {
+  found: boolean;
+  id?: string;
+  isBanned: boolean;
+  isThreat: boolean;
+  isDangerous: boolean;
+  isTrusted: boolean;
+  isVerified: boolean;
+  trustIndex: TrustIndex;
+  threatLevel: ThreatLevel;
+  reputationScore: number;
+  banReason?: string | null;
+  caseNumber?: string | null;
+}
+
+export interface LookupResult {
+  platform: 'discord' | 'vrchat';
+  discordId: string | null;
+  tag: string | null;
+  vrchatUserId: string | null;
+  vrchatUsername: string | null;
+  isBanned: boolean;
+  isDangerous: boolean;
+  reputation: number;
+  isVerified: boolean;
+}
+
+export interface LookupResponse {
+  count: number;
+  results: LookupResult[];
+}
+
+export interface WatchlistEntry {
+  caseNumber: string | null;
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  reason: string | null;
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | string;
+  trustIndex: TrustIndex;
+  isBanned: boolean;
+  status: string;
+  evidenceCount: number;
+  discordAccounts: Array<{ discordId: string; username?: string }>;
+  vrchatAccounts: Array<{ vrchatUserId?: string; vrchatUsername?: string }>;
+  addedAt: string;
+  updatedAt: string;
+}
+
+export interface WatchlistResponse {
+  count: number;
+  results: WatchlistEntry[];
+}
+
+export interface BanResponse {
+  success: boolean;
+  banned?: boolean;
+  unbanned?: boolean;
+  userId: string;
+  enforcementQueued: boolean;
+  message?: string;
+}
+
+export interface ReportResponse {
+  success: boolean;
+  reportId: string;
+  accessToken: string;
+}
+
+export interface AppealResponse {
+  success: boolean;
+  appealId: string;
+  accessToken: string;
+}
+
+export interface ReputationResponse {
+  success: boolean;
+  userId: string;
+  previousScore: number;
+  newScore: number;
+  trustIndex: TrustIndex;
+}
+
+export interface VerificationResponse {
+  success: boolean;
+  requestId: string;
+  message: string;
+}
+
+export interface BanlistEntry {
+  id: string;
+  type: 'discord' | 'vrchat';
+  targetId: string;
+  reason: string;
+  addedAt: string;
+}
+
+export interface Banlist {
+  listId: string;
+  name: string;
+  entryCount: number;
+  entries: BanlistEntry[];
+}
+
+export interface BanlistExportItem {
+  type: 'discord' | 'vrchat';
+  id: string;
+  reason: string;
+  addedAt?: string;
+}
+
+export interface BanlistEntryResponse {
+  success: boolean;
+  entryId: string;
+  listId: string;
+  enforcementQueued: boolean;
+}
+
+export interface GuildSettings {
+  autoBanEnabled?: boolean;
+  autoUnbanDiscordEnabled?: boolean;
+  autoUnbanVRChatEnabled?: boolean;
+  vrchatBotEnabled?: boolean;
+  vrchatGroupId?: string;
+  vrchatAutoBanEnabled?: boolean;
+  vrchatMutualsCheckEnabled?: boolean;
+  vrchatMutualsCheckChannelId?: string;
+  staffChannelId?: string;
+  staffRoleId?: string;
+  logChannelId?: string;
+  verificationEnabled?: boolean;
+  verificationRoleId?: string;
+  ageRoleEnabled?: boolean;
+  ageRoleId?: string;
+  autoAssignAgeRole?: boolean;
+  disableAgeVerifyCommand?: boolean;
+  autoBanThreshold?: number;
+  warningThreshold?: number;
+  tempBanDuration?: number;
+  customBanlistId?: string;
+  banlistSelectionMode?: 'global' | 'custom' | 'both';
+  publicListing?: {
+    isListed: boolean;
+    description: string;
+    category: string;
+  };
+}
+
+export interface GuildSettingsResponse {
+  guildId: string;
+  name: string;
+  settings: GuildSettings;
+  success?: boolean;
+}
+
+export interface SyncBansResponse {
+  success: boolean;
+  guildId: string;
+  syncQueued: boolean;
+  targetsEnforced: number;
+  syncedAt: string;
+}
+
+export interface KeyApplicationResponse {
+  success: boolean;
+  requestId: string;
+  status: string;
+  tier: KeyTier;
+  message: string;
+}
+
+export interface KeyStatusResponse {
+  count: number;
+  applications: Array<{
+    requestId: string;
+    botName: string;
+    status: 'pending' | 'approved' | 'rejected';
+    tier: KeyTier;
+    createdAt: string;
+  }>;
+}
+
+// ---------------------------------------------------------------------------
+// Request option types
+// ---------------------------------------------------------------------------
+
+export interface BanOptions {
+  /** Target Discord Snowflake ID */
+  userId: string;
+  /** Reason for the global ban */
+  reason: string;
+  /** Linked VRChat User ID (usr_...) */
+  vrchatUserId?: string;
+  /** Evidence URLs */
+  evidence?: string[];
+}
+
+export interface ReportOptions {
+  /** Subject Discord or VRChat User ID */
+  targetUserId: string;
+  /** Report reason/details */
+  reason: string;
+  /** Reporter user ID in your system */
+  reporterUserId?: string;
+  /** Evidence URLs */
+  evidence?: string[];
+}
+
+export interface AppealOptions {
+  /** Appellant Discord or VRChat User ID */
+  userId: string;
+  /** Contact email for the appellant */
+  email: string;
+  /** Appeal justification */
+  reason: string;
+}
+
+export interface ReputationOptions {
+  /** Score adjustment, clamped to ±50 (use this or rating) */
+  delta?: number;
+  /** 1 (vouch) or -1 (flag) — alternative to delta */
+  rating?: 1 | -1;
+  /** Rater identifier when using rating */
+  raterId?: string;
+  /** Audit reason for the adjustment */
+  reason?: string;
+}
+
+export interface VerificationOptions {
+  /** Target Discord User ID */
+  userId: string;
+  /** Base64-encoded ID document photo */
+  idPhoto: string;
+  /** Base64-encoded face photo */
+  facePhoto: string;
+  /** Date of birth (ISO 8601 string or Date) */
+  dob: string | Date;
+}
+
+export interface BanlistEntryOptions {
+  type: 'discord' | 'vrchat';
+  /** Discord Snowflake or VRChat User ID */
+  targetId: string;
+  reason?: string;
+}
+
+export interface KeyApplicationOptions {
+  /** Your project or bot name */
+  projectName: string;
+  /** Developer contact email */
+  contactEmail: string;
+  /** Intended use case description */
+  intendedUse: string;
+  /** read = safety intelligence only; write = full enforcement */
+  tier: KeyTier;
+  /** Your Discord user ID */
+  ownerDiscordId?: string;
+  /** Approximate server count */
+  serverCount?: number;
+}

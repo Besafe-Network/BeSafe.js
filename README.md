@@ -1,0 +1,147 @@
+# besafe.js
+
+Official JavaScript/TypeScript client for the **BeSafe Network Developer API v2** — cross-platform safety intelligence and enforcement for Discord & VRChat communities.
+
+## Installation
+
+```bash
+npm install besafe.js
+```
+
+## Getting an API key
+
+Apply at [besafe-network.com/request-api-key](https://besafe-network.com/request-api-key) or programmatically (see below). Keys come in three scopes:
+
+| Scope | Access |
+|---|---|
+| `read` | Safety intelligence: user profiles, threat checks, lookup, watchlist, banlist reads, guild settings reads |
+| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation |
+| `admin` | Everything in `write`, plus enforcement: bans, unbans, verifications, banlist writes, guild management |
+
+`read` and `write` keys are issued through the public application review. `admin` keys are **not** available through the application flow — they are issued directly by BeSafe staff from the admin dashboard.
+
+## Quick start
+
+```ts
+import { BeSafeClient } from 'besafe.js';
+
+const client = new BeSafeClient({
+  apiKey: 'bs_your_key_here'
+  // baseUrl: 'https://besafe-network.com'  // optional, this is the default
+});
+
+// Lightweight threat check — use this in join gates
+const check = await client.users.check('123456789012345678');
+if (check.isThreat) {
+  console.log(`Threat detected: ${check.threatLevel} (${check.trustIndex})`);
+}
+
+// Full safety profile
+const profile = await client.users.get('123456789012345678');
+console.log(profile.ban?.isBanned, profile.reputation?.score);
+```
+
+## API overview
+
+### Read endpoints (read + write keys)
+
+```ts
+await client.users.get(userId);              // full safety profile
+await client.users.check(userId);            // lightweight threat check
+await client.lookup(query);                  // cross-platform search
+await client.watchlist.list({ limit: 50 });  // dangerous persons feed
+await client.banlists.get(listId);           // custom banlist detail
+await client.banlists.export(listId, 'csv'); // export as json array or csv text
+await client.guilds.getSettings(guildId);    // guild node configuration
+```
+
+### Community write endpoints (write + admin keys)
+
+```ts
+// Reports & appeals (both return an accessToken for thread tracking)
+await client.reports.submit({ targetUserId: '...', reason: '...', evidence: [...] });
+await client.appeals.submit({ userId: '...', email: '...', reason: '...' });
+
+// Reputation
+await client.users.adjustReputation('123...', { delta: -5, reason: 'Spam' });
+// or a single vouch/flag:
+await client.users.adjustReputation('123...', { rating: -1, raterId: 'my-bot' });
+```
+
+### Enforcement endpoints (admin keys only)
+
+These require a staff-issued `admin` key — a `write` key receives `403 requiredScope: "admin"`.
+Enforcement is **asynchronous**: bans are recorded instantly and cross-platform enforcement (all linked Discord guilds + VRChat groups) is queued and processed in the background — responses return `enforcementQueued: true`.
+
+```ts
+// Global bans
+await client.bans.create({
+  userId: '888777666555444333',
+  reason: 'Raid coordination',
+  vrchatUserId: 'usr_a1b2c3d4-...',   // optional
+  evidence: ['https://example.com/proof.png']
+});
+await client.bans.lift('888777666555444333', 'Appeal approved');
+
+// Age verification submission
+await client.verifications.submit({ userId: '...', idPhoto: base64, facePhoto: base64, dob: '1999-05-15' });
+
+// Custom banlists
+await client.banlists.addEntry('my-list', { type: 'discord', targetId: '...', reason: '...' });
+await client.banlists.removeEntry('my-list', 'target-or-entry-id');
+
+// Guild nodes
+await client.guilds.updateSettings('guild-id', { autoBanEnabled: true, logChannelId: '...' });
+await client.guilds.syncBans('guild-id');
+```
+
+### Applying for a key programmatically (no key required)
+
+```ts
+const application = await BeSafeClient.applyForKey({
+  projectName: 'Guardian Bot',
+  contactEmail: 'dev@example.com',
+  intendedUse: 'Auto-moderation join gates for 40 servers',
+  tier: 'read'
+});
+
+// Later, check status:
+const status = await client.keys.status({ email: 'dev@example.com' });
+// or: await client.keys.status({ requestId: application.requestId })
+```
+
+## Error handling
+
+```ts
+import { BeSafeApiError, BeSafeNetworkError } from 'besafe.js';
+
+try {
+  await client.users.get('123');
+} catch (err) {
+  if (err instanceof BeSafeApiError) {
+    // Server responded with an error status
+    console.error(err.statusCode, err.responseBody);
+    // 401 = missing key, 403 = invalid/revoked key or insufficient scope
+  } else if (err instanceof BeSafeNetworkError) {
+    // Request never reached the API
+    console.error('Network failure:', err.message);
+  }
+}
+```
+
+## Full type support
+
+All request and response types are exported:
+
+```ts
+import type {
+  UserProfile, QuickCheckResult, WatchlistEntry, Banlist,
+  GuildSettings, BanOptions, KeyTier
+} from 'besafe.js';
+```
+
+## Notes
+
+- Node.js 16+ (axios-based, also works in bundlers for browser use — keep keys server-side!)
+- **Never embed a write- or admin-scope key in client-side code.** Admin keys grant real enforcement power across the network.
+- All key tiers are rate-limit free for legitimate use; abuse leads to revocation.

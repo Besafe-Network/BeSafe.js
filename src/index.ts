@@ -1,0 +1,288 @@
+import axios, { AxiosInstance, AxiosError } from 'axios';
+import {
+  AppealOptions,
+  AppealResponse,
+  Banlist,
+  BanlistEntryOptions,
+  BanlistEntryResponse,
+  BanlistExportItem,
+  BanOptions,
+  BanResponse,
+  GuildSettings,
+  GuildSettingsResponse,
+  KeyApplicationOptions,
+  KeyApplicationResponse,
+  KeyStatusResponse,
+  LookupResponse,
+  QuickCheckResult,
+  ReportOptions,
+  ReportResponse,
+  ReputationOptions,
+  ReputationResponse,
+  SyncBansResponse,
+  UserProfile,
+  VerificationOptions,
+  VerificationResponse,
+  WatchlistResponse
+} from './types.js';
+
+export * from './types.js';
+
+const DEFAULT_BASE_URL = 'https://besafe-network.com';
+
+/** Error thrown for non-2xx API responses. */
+export class BeSafeApiError extends Error {
+  public readonly statusCode: number;
+  public readonly responseBody: any;
+
+  constructor(statusCode: number, body: any, endpoint: string) {
+    const serverMessage = body && typeof body === 'object' && typeof body.error === 'string'
+      ? body.error
+      : `HTTP ${statusCode}`;
+    super(`BeSafe API error on ${endpoint}: ${serverMessage}`);
+    this.name = 'BeSafeApiError';
+    this.statusCode = statusCode;
+    this.responseBody = body;
+  }
+}
+
+/** Error thrown when the request never reached the API (network failure, DNS, timeout). */
+export class BeSafeNetworkError extends Error {
+  constructor(message: string) {
+    super(`BeSafe network error: ${message}`);
+    this.name = 'BeSafeNetworkError';
+  }
+}
+
+export interface BeSafeClientOptions {
+  /**
+   * Your BeSafe Developer API key (bs_...). Required for everything except
+   * key application/status endpoints.
+   */
+  apiKey?: string;
+  /** API origin. Defaults to https://besafe-network.com */
+  baseUrl?: string;
+  /** Request timeout in milliseconds. Defaults to 15000. */
+  timeout?: number;
+}
+
+export class BeSafeClient {
+  private readonly http: AxiosInstance;
+
+  readonly users: UsersNamespace;
+  readonly bans: BansNamespace;
+  readonly reports: ReportsNamespace;
+  readonly appeals: AppealsNamespace;
+  readonly verifications: VerificationsNamespace;
+  readonly watchlist: WatchlistNamespace;
+  readonly banlists: BanlistsNamespace;
+  readonly guilds: GuildsNamespace;
+  readonly keys: KeysNamespace;
+
+  /** Cross-platform search by Discord/VRChat ID or username fragment. */
+  lookup(query: string): Promise<LookupResponse> {
+    return request<LookupResponse>(this.http, 'get', '/lookup', undefined, { q: query });
+  }
+
+  constructor(options: BeSafeClientOptions = {}) {
+    const baseURL = (options.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.http = axios.create({
+      baseURL: `${baseURL}/api/v2`,
+      timeout: options.timeout ?? 15000,
+      headers: options.apiKey ? { 'x-api-key': options.apiKey } : {},
+      // We do our own error handling so every status reaches the interceptor.
+      validateStatus: () => true
+    });
+
+    this.users = new UsersNamespace(this.http);
+    this.bans = new BansNamespace(this.http);
+    this.reports = new ReportsNamespace(this.http);
+    this.appeals = new AppealsNamespace(this.http);
+    this.verifications = new VerificationsNamespace(this.http);
+    this.watchlist = new WatchlistNamespace(this.http);
+    this.banlists = new BanlistsNamespace(this.http);
+    this.guilds = new GuildsNamespace(this.http);
+    this.keys = new KeysNamespace(this.http);
+  }
+
+  /**
+   * Apply for a Developer API key without needing an existing client/key.
+   * Applications are reviewed by staff and approved keys are emailed out.
+   */
+  static async applyForKey(
+    application: KeyApplicationOptions,
+    baseUrl: string = DEFAULT_BASE_URL
+  ): Promise<KeyApplicationResponse> {
+    const client = new BeSafeClient({ baseUrl });
+    return client.keys.apply(application);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shared request helper — turns HTTP error statuses into typed exceptions.
+// ---------------------------------------------------------------------------
+
+async function request<T>(http: AxiosInstance, method: 'get' | 'post' | 'put' | 'delete', path: string, body?: any, query?: Record<string, any>): Promise<T> {
+  let response;
+  try {
+    response = await http.request({
+      method,
+      url: path,
+      data: body,
+      params: query,
+      paramsSerializer: { indexes: null }
+    });
+  } catch (err) {
+    const axErr = err as AxiosError;
+    throw new BeSafeNetworkError(axErr.message || 'request failed');
+  }
+
+  if (response.status >= 200 && response.status < 300) {
+    return response.data as T;
+  }
+  throw new BeSafeApiError(response.status, response.data, `${method.toUpperCase()} ${path}`);
+}
+
+const clean = (obj: Record<string, any> | undefined) => {
+  if (!obj) return undefined;
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined && v !== null) out[k] = v;
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------------------
+// Namespaces
+// ---------------------------------------------------------------------------
+
+class UsersNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Full safety profile: trust index, threat level, reputation, ban state, linked accounts. */
+  get(userId: string): Promise<UserProfile> {
+    return request<UserProfile>(this.http, 'get', `/users/${encodeURIComponent(userId)}`);
+  }
+
+  /** Lightweight boolean threat check — fast, safe for join gates at high frequency. */
+  check(userId: string): Promise<QuickCheckResult> {
+    return request<QuickCheckResult>(this.http, 'get', `/users/${encodeURIComponent(userId)}/check`);
+  }
+
+  /** Adjust a user's reputation score. Requires a read/write key. */
+  adjustReputation(userId: string, options: ReputationOptions): Promise<ReputationResponse> {
+    return request<ReputationResponse>(this.http, 'post', `/users/${encodeURIComponent(userId)}/reputation`, clean(options as any));
+  }
+}
+
+class BansNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /**
+   * Issue a global ban. Recorded instantly; cross-platform enforcement
+   * is queued and processed in the background. Requires a read/write key.
+   */
+  create(options: BanOptions): Promise<BanResponse> {
+    return request<BanResponse>(this.http, 'post', '/bans', clean(options as any));
+  }
+
+  /** Lift a global ban (lifts the whole ban case when one exists). Requires a read/write key. */
+  lift(userId: string, reason?: string): Promise<BanResponse> {
+    return request<BanResponse>(this.http, 'delete', `/bans/${encodeURIComponent(userId)}`, reason ? { reason } : undefined);
+  }
+}
+
+class ReportsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Submit a safety report for moderator review. Requires a read/write key. */
+  submit(options: ReportOptions): Promise<ReportResponse> {
+    return request<ReportResponse>(this.http, 'post', '/reports', clean(options as any));
+  }
+}
+
+class AppealsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Submit a ban appeal for administrative review. Requires a read/write key. */
+  submit(options: AppealOptions): Promise<AppealResponse> {
+    return request<AppealResponse>(this.http, 'post', '/appeals', clean(options as any));
+  }
+}
+
+class VerificationsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Submit an age verification request (ID + face photo). Requires a read/write key. */
+  submit(options: VerificationOptions): Promise<VerificationResponse> {
+    return request<VerificationResponse>(this.http, 'post', '/verifications', clean(options as any));
+  }
+}
+
+class WatchlistNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Dangerous persons watchlist feed. Optionally filter by severity and limit. */
+  list(options: { limit?: number; severity?: 'CRITICAL' | 'HIGH' | 'MEDIUM' } = {}): Promise<WatchlistResponse> {
+    return request<WatchlistResponse>(this.http, 'get', '/watchlist', undefined, clean(options as any));
+  }
+}
+
+class BanlistsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Fetch a custom banlist with all entries (accepts ObjectId or exact name). */
+  get(listId: string): Promise<Banlist> {
+    return request<Banlist>(this.http, 'get', `/banlists/${encodeURIComponent(listId)}`);
+  }
+
+  /** Export all entries of a custom banlist as JSON array (pass 'csv' for raw CSV text). */
+  export(listId: string, format: 'json' | 'csv' = 'json'): Promise<BanlistExportItem[] | string> {
+    return request<BanlistExportItem[] | string>(this.http, 'get', `/banlists/${encodeURIComponent(listId)}/export`, undefined, { format });
+  }
+
+  /** Add a subject to a custom banlist. Requires a read/write key. */
+  addEntry(listId: string, entry: BanlistEntryOptions): Promise<BanlistEntryResponse> {
+    return request<BanlistEntryResponse>(this.http, 'post', `/banlists/${encodeURIComponent(listId)}/entries`, clean(entry as any));
+  }
+
+  /** Remove a subject from a custom banlist by entry id or target id. Requires a read/write key. */
+  removeEntry(listId: string, targetId: string): Promise<{ success: boolean; deleted: boolean; targetId: string; enforcementQueued: boolean }> {
+    return request(this.http, 'delete', `/banlists/${encodeURIComponent(listId)}/entries/${encodeURIComponent(targetId)}`);
+  }
+}
+
+class GuildsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Retrieve enforcement configuration of a connected guild node. */
+  getSettings(guildId: string): Promise<GuildSettingsResponse> {
+    return request<GuildSettingsResponse>(this.http, 'get', `/guilds/${encodeURIComponent(guildId)}/settings`);
+  }
+
+  /** Update guild node settings (allowlisted keys only). Requires a read/write key. */
+  updateSettings(guildId: string, settings: GuildSettings, name?: string): Promise<GuildSettingsResponse> {
+    return request<GuildSettingsResponse>(this.http, 'put', `/guilds/${encodeURIComponent(guildId)}/settings`, clean({ settings, name } as any));
+  }
+
+  /** Re-enforce every globally banned subject into this guild (background). Requires a read/write key. */
+  syncBans(guildId: string): Promise<SyncBansResponse> {
+    return request<SyncBansResponse>(this.http, 'post', `/guilds/${encodeURIComponent(guildId)}/sync-bans`);
+  }
+}
+
+class KeysNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /** Apply for a Developer API key. No existing key required. */
+  apply(application: KeyApplicationOptions): Promise<KeyApplicationResponse> {
+    return request<KeyApplicationResponse>(this.http, 'post', '/keys/apply', clean(application as any));
+  }
+
+  /** Check application status by email or requestId. No key required. */
+  status(query: { email?: string; requestId?: string }): Promise<KeyStatusResponse> {
+    return request<KeyStatusResponse>(this.http, 'get', '/keys/status', undefined, clean(query as any));
+  }
+}
+
+export default BeSafeClient;
