@@ -34,10 +34,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Besafe-Network/main-network.git",
-    "directory": "besafejs"
+    "url": "git+https://github.com/Besafe-Network/BeSafe.js.git"
   },
-  "homepage": "https://github.com/Besafe-Network/main-network/tree/main/besafejs",
+  "homepage": "https://github.com/Besafe-Network/BeSafe.js#readme",
+  "bugs": {
+    "url": "https://github.com/Besafe-Network/BeSafe.js/issues"
+  },
   "type": "module",
   "exports": {
     ".": {
