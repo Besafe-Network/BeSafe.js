@@ -140,10 +140,34 @@ export interface ReputationResponse {
   trustIndex: TrustIndex;
 }
 
+export interface UserVerificationStatus {
+  userId: string;
+  /** Whether staff have confirmed the user's age */
+  isVerified: boolean;
+  /** ISO date string — present whenever a dob is on file, verified or not */
+  dob: string | null;
+  /** Exact age in whole years — null when dob unknown */
+  age: number | null;
+  isAdult: boolean;
+  verifiedAt: string | null;
+}
+
 export interface VerificationResponse {
   success: boolean;
   requestId: string;
+  status: 'pending';
   message: string;
+}
+
+export interface VerificationStatus {
+  requestId: string;
+  userId: string;
+  status: 'pending' | 'approved' | 'rejected';
+  isVerified: boolean;
+  /** Present only once approved — never exposed for pending/rejected requests */
+  dob?: string;
+  submittedAt: string;
+  reviewedAt: string | null;
 }
 
 export interface BanlistEntry {
@@ -294,6 +318,10 @@ export interface VerificationOptions {
   facePhoto: string;
   /** Date of birth (ISO 8601 string or Date) */
   dob: string | Date;
+  /** User contact email — they are notified here once staff approve or reject */
+  email: string;
+  /** Display username, helps investigators match the request */
+  username?: string;
 }
 
 export interface BanlistEntryOptions {
@@ -310,7 +338,7 @@ export interface KeyApplicationOptions {
   contactEmail: string;
   /** Intended use case description */
   intendedUse: string;
-  /** read = safety intelligence only; write = full enforcement */
+  /** read = safety intelligence only; write = + reports, appeals, reputation (admin keys are staff-issued) */
   tier: KeyTier;
   /** Your Discord user ID */
   ownerDiscordId?: string;

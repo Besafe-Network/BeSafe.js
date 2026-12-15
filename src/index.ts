@@ -21,8 +21,10 @@ import {
   ReputationResponse,
   SyncBansResponse,
   UserProfile,
+  UserVerificationStatus,
   VerificationOptions,
   VerificationResponse,
+  VerificationStatus,
   WatchlistResponse
 } from './types.js';
 
@@ -169,6 +171,15 @@ class UsersNamespace {
     return request<QuickCheckResult>(this.http, 'get', `/users/${encodeURIComponent(userId)}/check`);
   }
 
+  /**
+   * Age verification status for a user — any key tier, including read-only.
+   * `dob`/`age` are populated whenever a date of birth is on file;
+   * `isVerified` tells you whether staff have confirmed it.
+   */
+  getVerification(userId: string): Promise<UserVerificationStatus> {
+    return request<UserVerificationStatus>(this.http, 'get', `/users/${encodeURIComponent(userId)}/verification`);
+  }
+
   /** Adjust a user's reputation score. Requires a read/write or admin key. */
   adjustReputation(userId: string, options: ReputationOptions): Promise<ReputationResponse> {
     return request<ReputationResponse>(this.http, 'post', `/users/${encodeURIComponent(userId)}/reputation`, clean(options as any));
@@ -213,9 +224,21 @@ class AppealsNamespace {
 class VerificationsNamespace {
   constructor(private readonly http: AxiosInstance) {}
 
-  /** Submit an age verification request (ID + face photo). Requires an admin key. */
+  /**
+   * Submit an age verification request (ID + face photo). Requires a read/write or admin key.
+   * The user is emailed at `options.email` once staff approve or reject —
+   * poll `get(requestId)` if you also need the decision programmatically.
+   */
   submit(options: VerificationOptions): Promise<VerificationResponse> {
     return request<VerificationResponse>(this.http, 'post', '/verifications', clean(options as any));
+  }
+
+  /**
+   * Check the status of a submitted verification request. Any key, including read-only.
+   * `dob` is present only once approved — never for pending/rejected requests.
+   */
+  get(requestId: string): Promise<VerificationStatus> {
+    return request<VerificationStatus>(this.http, 'get', `/verifications/${encodeURIComponent(requestId)}`);
   }
 }
 

@@ -14,9 +14,9 @@ Apply at [besafe-network.com/request-api-key](https://besafe-network.com/request
 
 | Scope | Access |
 |---|---|
-| `read` | Safety intelligence: user profiles, threat checks, lookup, watchlist, banlist reads, guild settings reads |
-| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation |
-| `admin` | Everything in `write`, plus enforcement: bans, unbans, verifications, banlist writes, guild management |
+| `read` | Safety intelligence: user profiles, threat checks, age-verification checks, lookup, watchlist, banlist reads, guild settings reads |
+| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation, submitting age verifications |
+| `admin` | Everything in `write`, plus enforcement: bans, unbans, banlist writes, guild management |
 
 `read` and `write` keys are issued through the public application review. `admin` keys are **not** available through the application flow — they are issued directly by BeSafe staff from the admin dashboard.
 
@@ -53,6 +53,10 @@ await client.watchlist.list({ limit: 50 });  // dangerous persons feed
 await client.banlists.get(listId);           // custom banlist detail
 await client.banlists.export(listId, 'csv'); // export as json array or csv text
 await client.guilds.getSettings(guildId);    // guild node configuration
+
+// Age checks — the read-tier verification primitive
+const v = await client.users.getVerification(userId);  // { isVerified, dob, age, isAdult, verifiedAt }
+await client.verifications.get(requestId);             // poll a submission's review status
 ```
 
 ### Community write endpoints (write + admin keys)
@@ -66,6 +70,16 @@ await client.appeals.submit({ userId: '...', email: '...', reason: '...' });
 await client.users.adjustReputation('123...', { delta: -5, reason: 'Spam' });
 // or a single vouch/flag:
 await client.users.adjustReputation('123...', { rating: -1, raterId: 'my-bot' });
+
+// Age verification submission — the user is emailed once staff decide
+await client.verifications.submit({
+  userId: '...',
+  idPhoto: base64,
+  facePhoto: base64,
+  dob: '1999-05-15',
+  email: 'member@example.com',   // required — receives the outcome notification
+  username: 'CoolMember'         // optional
+});
 ```
 
 ### Enforcement endpoints (admin keys only)
@@ -82,9 +96,6 @@ await client.bans.create({
   evidence: ['https://example.com/proof.png']
 });
 await client.bans.lift('888777666555444333', 'Appeal approved');
-
-// Age verification submission
-await client.verifications.submit({ userId: '...', idPhoto: base64, facePhoto: base64, dob: '1999-05-15' });
 
 // Custom banlists
 await client.banlists.addEntry('my-list', { type: 'discord', targetId: '...', reason: '...' });
