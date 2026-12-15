@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # required for npm publish provenance
+  id-token: write # Required for OIDC Trusted Publishing and provenance
 
 jobs:
   publish:
@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm for OIDC support
+        run: npm install -g npm@latest
 
       - name: Verify tag matches package version
         if: github.ref_type == 'tag'
@@ -44,10 +46,5 @@ jobs:
       - name: Smoke-test the build
         run: node --input-type=module -e "import('./dist/index.js').then(m => { if (typeof m.BeSafeClient !== 'function') throw new Error('BeSafeClient export missing'); console.log('import OK'); })"
 
-      # Requires the NPM_TOKEN secret (see PUBLISHING.md). If the repository is
-      # private, remove the --provenance flag — provenance verification requires
-      # a public source repository.
       - name: Publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
