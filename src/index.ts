@@ -21,6 +21,7 @@ import {
   ReputationResponse,
   SyncBansResponse,
   UserProfile,
+  BatchCheckResponse,
   UserVerificationStatus,
   VerificationOptions,
   VerificationResponse,
@@ -172,6 +173,14 @@ class UsersNamespace {
   }
 
   /**
+   * Batch threat check — up to 100 exact Discord/VRChat IDs in one round trip.
+   * Built for member-list scanning; use get()/check() for fuzzy single lookups.
+   */
+  checkBatch(userIds: string[]): Promise<BatchCheckResponse> {
+    return request<BatchCheckResponse>(this.http, 'post', '/users/check-batch', { userIds });
+  }
+
+  /**
    * Age verification status for a user — any key tier, including read-only.
    * `dob`/`age` are populated whenever a date of birth is on file;
    * `isVerified` tells you whether staff have confirmed it.
@@ -245,9 +254,14 @@ class VerificationsNamespace {
 class WatchlistNamespace {
   constructor(private readonly http: AxiosInstance) {}
 
-  /** Dangerous persons watchlist feed. Optionally filter by severity and limit. */
-  list(options: { limit?: number; severity?: 'CRITICAL' | 'HIGH' | 'MEDIUM' } = {}): Promise<WatchlistResponse> {
-    return request<WatchlistResponse>(this.http, 'get', '/watchlist', undefined, clean(options as any));
+  /**
+   * Dangerous persons watchlist feed. Optionally filter by severity and limit.
+   * Pass `since` (the previous response's syncedAt) for incremental sync —
+   * note removals never appear incrementally, so full-sync periodically.
+   */
+  list(options: { limit?: number; severity?: 'CRITICAL' | 'HIGH' | 'MEDIUM'; since?: string | Date } = {}): Promise<WatchlistResponse> {
+    const query = clean({ ...options, since: options.since instanceof Date ? options.since.toISOString() : options.since } as any);
+    return request<WatchlistResponse>(this.http, 'get', '/watchlist', undefined, query);
   }
 }
 

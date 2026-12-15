@@ -108,6 +108,10 @@ export interface WatchlistEntry {
 
 export interface WatchlistResponse {
   count: number;
+  /** True when the since parameter filtered this response to changes only */
+  incremental: boolean;
+  /** Pass this back as since on the next poll for incremental sync */
+  syncedAt: string;
   results: WatchlistEntry[];
 }
 
@@ -138,6 +142,28 @@ export interface ReputationResponse {
   previousScore: number;
   newScore: number;
   trustIndex: TrustIndex;
+}
+
+export interface BatchCheckResult {
+  /** The ID exactly as passed in the request */
+  input: string;
+  found: boolean;
+  id?: string;
+  isBanned: boolean;
+  isThreat: boolean;
+  isDangerous: boolean;
+  isTrusted: boolean;
+  isVerified: boolean;
+  trustIndex: string;
+  threatLevel: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+  reputationScore: number;
+  banReason?: string | null;
+  caseNumber?: string | null;
+}
+
+export interface BatchCheckResponse {
+  count: number;
+  results: BatchCheckResult[];
 }
 
 export interface UserVerificationStatus {
@@ -222,6 +248,27 @@ export interface GuildSettings {
   tempBanDuration?: number;
   customBanlistId?: string;
   banlistSelectionMode?: 'global' | 'custom' | 'both';
+  // Security suite — see the dashboard security section for what each does
+  minAccountAgeDays?: number;
+  altAccountAction?: 'alert' | 'quarantine' | 'kick';
+  quarantineRoleId?: string;
+  raidDetectionEnabled?: boolean;
+  raidJoinThreshold?: number;
+  raidJoinWindowSeconds?: number;
+  raidAction?: 'lockdown' | 'alert';
+  raidKickNewMembers?: boolean;
+  raidLockdownMinutes?: number;
+  scamLinkProtectionEnabled?: boolean;
+  scamLinkAction?: 'delete' | 'timeout' | 'kick';
+  modmailEnabled?: boolean;
+  modmailChannelId?: string;
+  antiNukeEnabled?: boolean;
+  antiNukeAction?: 'alert' | 'strip';
+  antiNukeThreshold?: number;
+  antiNukeWindowSeconds?: number;
+  vrchatAutoAcceptJoinRequests?: boolean;
+  vrchatAutoAcceptRequireVerified?: boolean;
+  securityDigestEnabled?: boolean;
   publicListing?: {
     isListed: boolean;
     description: string;

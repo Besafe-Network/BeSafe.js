@@ -48,8 +48,15 @@ console.log(profile.ban?.isBanned, profile.reputation?.score);
 ```ts
 await client.users.get(userId);              // full safety profile
 await client.users.check(userId);            // lightweight threat check
+await client.users.checkBatch(userIds);      // up to 100 IDs in one call — roster scans
 await client.lookup(query);                  // cross-platform search
 await client.watchlist.list({ limit: 50 });  // dangerous persons feed
+
+// Incremental watchlist sync — pass the previous response's syncedAt back in.
+// Removals are not represented in incremental results: run a full sync
+// (no `since`) periodically to reconcile deletions.
+const delta = await client.watchlist.list({ since: lastSyncedAt });
+lastSyncedAt = delta.syncedAt;
 await client.banlists.get(listId);           // custom banlist detail
 await client.banlists.export(listId, 'csv'); // export as json array or csv text
 await client.guilds.getSettings(guildId);    // guild node configuration
