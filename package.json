@@ -1,6 +1,6 @@
 {
   "name": "besafe.js",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official JavaScript/TypeScript client for the BeSafe Network Developer API v2 — cross-platform safety intelligence and enforcement for Discord & VRChat communities.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
