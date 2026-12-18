@@ -161,5 +161,6 @@ import type {
 ## Notes
 
 - Node.js 16+ (axios-based, also works in bundlers for browser use — keep keys server-side!)
+- Everywhere a VRChat user ID is accepted you may pass a full profile link (`https://vrchat.com/home/user/usr_...`) — the API resolves it to the bare `usr_` id automatically.
 - **Never embed a write- or admin-scope key in client-side code.** Admin keys grant real enforcement power across the network.
 - All key tiers are rate-limit free for legitimate use; abuse leads to revocation.

@@ -41,6 +41,8 @@ export interface UserProfile {
     severity: string | null;
     bannedBy: string | null;
     bannedAt: string | null;
+    /** Evidence links attached to the ban — case links preferred, user-level as fallback */
+    evidence?: string[];
     case: BanCaseSummary | null;
   };
   flags?: {
@@ -122,6 +124,25 @@ export interface BanResponse {
   banned?: boolean;
   unbanned?: boolean;
   userId: string;
+  enforcementQueued: boolean;
+  /** Present on ban creation — the case all linked accounts are attached to */
+  caseNumber?: string | null;
+  /** Account counts recorded on the case at ban time */
+  linkedAccounts?: { discord: number; vrchat: number };
+  message?: string;
+}
+
+export interface LinkAccountsOptions {
+  /** Additional Discord snowflake IDs to link to the ban case */
+  discordIds?: string[];
+  /** Additional VRChat user IDs (usr_...) to link to the ban case */
+  vrchatUserIds?: string[];
+}
+
+export interface LinkAccountsResponse {
+  success: boolean;
+  caseNumber: string;
+  linkedAccounts: { discord: number; vrchat: number };
   enforcementQueued: boolean;
   message?: string;
 }
@@ -321,8 +342,12 @@ export interface BanOptions {
   userId: string;
   /** Reason for the global ban */
   reason: string;
-  /** Linked VRChat User ID (usr_...) */
+  /** Linked VRChat User ID (usr_...) — merged into vrchatUserIds when both are given */
   vrchatUserId?: string;
+  /** Multiple linked VRChat User IDs — all enforced and case-linked */
+  vrchatUserIds?: string[];
+  /** Additional linked Discord snowflake IDs — all enforced and case-linked */
+  discordIds?: string[];
   /** Evidence URLs */
   evidence?: string[];
 }

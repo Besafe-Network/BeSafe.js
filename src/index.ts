@@ -13,6 +13,8 @@ import {
   KeyApplicationOptions,
   KeyApplicationResponse,
   KeyStatusResponse,
+  LinkAccountsOptions,
+  LinkAccountsResponse,
   LookupResponse,
   QuickCheckResult,
   ReportOptions,
@@ -209,6 +211,15 @@ class BansNamespace {
   /** Lift a global ban (lifts the whole ban case when one exists). Requires an admin key. */
   lift(userId: string, reason?: string): Promise<BanResponse> {
     return request<BanResponse>(this.http, 'delete', `/bans/${encodeURIComponent(userId)}`, reason ? { reason } : undefined);
+  }
+
+  /**
+   * Link additional Discord/VRChat accounts to a user's existing ban case.
+   * Enforcement is queued per newly-linked account only — already-banned accounts
+   * are never re-notified. Requires an admin key.
+   */
+  linkAccounts(userId: string, options: LinkAccountsOptions): Promise<LinkAccountsResponse> {
+    return request<LinkAccountsResponse>(this.http, 'post', `/bans/${encodeURIComponent(userId)}/accounts`, clean(options as any));
   }
 }
 
