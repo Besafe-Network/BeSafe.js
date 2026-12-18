@@ -53,6 +53,8 @@ export interface UserProfile {
   };
   unbanHistory?: any[];
   vrchatAccounts?: VRChatAccountRef[];
+  /** All known Discord identities — primary first, alts from ban-case linkage after. */
+  discordAccounts?: Array<{ discordId: string; username: string; isPrimary: boolean }>;
   watchlistUrl?: string | null;
   message?: string;
 }
