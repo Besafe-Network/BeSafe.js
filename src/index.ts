@@ -19,6 +19,10 @@ import {
   QuickCheckResult,
   ReportOptions,
   ReportResponse,
+  ScamDomainCheckOptions,
+  ScamDomainCheckResponse,
+  ScamDomainSubmitOptions,
+  ScamDomainSubmitResponse,
   ReputationOptions,
   ReputationResponse,
   SyncBansResponse,
@@ -83,6 +87,7 @@ export class BeSafeClient {
   readonly banlists: BanlistsNamespace;
   readonly guilds: GuildsNamespace;
   readonly keys: KeysNamespace;
+  readonly scamDomains: ScamDomainsNamespace;
 
   /** Cross-platform search by Discord/VRChat ID or username fragment. */
   lookup(query: string): Promise<LookupResponse> {
@@ -108,6 +113,7 @@ export class BeSafeClient {
     this.banlists = new BanlistsNamespace(this.http);
     this.guilds = new GuildsNamespace(this.http);
     this.keys = new KeysNamespace(this.http);
+    this.scamDomains = new ScamDomainsNamespace(this.http);
   }
 
   /**
@@ -316,6 +322,29 @@ class GuildsNamespace {
   /** Re-enforce every globally banned subject into this guild (background). Requires an admin key. */
   syncBans(guildId: string): Promise<SyncBansResponse> {
     return request<SyncBansResponse>(this.http, 'post', `/guilds/${encodeURIComponent(guildId)}/sync-bans`);
+  }
+}
+
+class ScamDomainsNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /**
+   * Submit scam/phishing domains to the network blocklist — up to 50 per call.
+   * Entries propagate to every protected guild within ~60s. Requires a write or admin key.
+   * Domains are normalized server-side (protocol/www/paths stripped); high-value
+   * legitimate platform apexes are refuse-listed and come back in rejected.
+   */
+  submit(options: ScamDomainSubmitOptions): Promise<ScamDomainSubmitResponse> {
+    return request<ScamDomainSubmitResponse>(this.http, 'post', '/scam-domains', clean(options as any));
+  }
+
+  /**
+   * Check links against the network scam blocklist — exact or subdomain matches
+   * count as blocked, mirroring enforcement. Pass links[] for per-entry verdicts
+   * or text for free message scanning. Any key tier, including read-only.
+   */
+  check(options: ScamDomainCheckOptions): Promise<ScamDomainCheckResponse> {
+    return request<ScamDomainCheckResponse>(this.http, 'post', '/scam-domains/check', clean(options as any));
   }
 }
 

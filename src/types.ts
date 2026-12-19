@@ -352,6 +352,58 @@ export interface BanOptions {
   evidence?: string[];
 }
 
+export interface ScamDomainSubmitOptions {
+  /** Domains or full URLs — protocol/www/paths are stripped server-side. Max 50 per call. */
+  domains: string[];
+  /** Audit reason recorded with the submission */
+  reason?: string;
+}
+
+export interface ScamDomainCheckOptions {
+  /** Links/domains to check individually — max 100. Protocol/paths stripped server-side. */
+  links?: string[];
+  /** Free message text — hostnames extracted with the same zero-width-resistant
+   *  logic the enforcement scanner uses; only blocked matches are returned. */
+  text?: string;
+}
+
+export interface ScamDomainCheckResult {
+  input?: string;
+  domain: string;
+  isBlocked: boolean;
+  /** The blocklist entry that matched — parent domain when matchType is subdomain */
+  matchedDomain: string | null;
+  matchType: 'exact' | 'subdomain' | null;
+  reason?: string | null;
+  since?: string | null;
+  error?: string;
+}
+
+export interface ScamDomainCheckResponse {
+  mode: 'links' | 'text';
+  blockedCount: number;
+  /** links mode — per-entry verdicts */
+  count?: number;
+  results?: ScamDomainCheckResult[];
+  /** text mode — true when any extracted host is blocked */
+  isBlocked?: boolean;
+  hostsScanned?: number;
+  blocked?: ScamDomainCheckResult[];
+}
+
+export interface ScamDomainSubmitResponse {
+  success: boolean;
+  /** Newly added to the network blocklist */
+  submitted: number;
+  /** Already present — no-op */
+  duplicates: number;
+  /** Per-entry rejection reasons (invalid format, protected platform) */
+  rejected: Array<{ input: string; error: string }>;
+  /** Normalized domains that were newly accepted */
+  domains: string[];
+  message?: string;
+}
+
 export interface ReportOptions {
   /** Subject Discord or VRChat User ID */
   targetUserId: string;

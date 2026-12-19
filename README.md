@@ -64,6 +64,11 @@ await client.guilds.getSettings(guildId);    // guild node configuration
 // Age checks — the read-tier verification primitive
 const v = await client.users.getVerification(userId);  // { isVerified, dob, age, isAdult, verifiedAt }
 await client.verifications.get(requestId);             // poll a submission's review status
+
+// Scam-link checks — per-link verdicts or free message scanning.
+// Exact host or any subdomain of a listed domain counts as blocked.
+await client.scamDomains.check({ links: ['https://evil.com/x', 'discord.com'] });
+await client.scamDomains.check({ text: messageContent });  // hosts extracted server-side
 ```
 
 ### Community write endpoints (write + admin keys)
@@ -72,6 +77,12 @@ await client.verifications.get(requestId);             // poll a submission's re
 // Reports & appeals (both return an accessToken for thread tracking)
 await client.reports.submit({ targetUserId: '...', reason: '...', evidence: [...] });
 await client.appeals.submit({ userId: '...', email: '...', reason: '...' });
+
+// Scam-link blocklist submissions — propagate network-wide within ~60s, max 50 per call
+await client.scamDomains.submit({
+  domains: ['fake-steam-login.com', 'https://phish-example.net/claim'],
+  reason: 'Phishing campaign'
+});
 
 // Reputation
 await client.users.adjustReputation('123...', { delta: -5, reason: 'Spam' });
