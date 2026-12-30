@@ -483,8 +483,11 @@ export interface EvidenceAnalyzeOptions {
    */
   content?: string;
   /**
-   * Evidence URLs (drive folders, screenshots, videos…) — treated as evidence
-   * even though the AI cannot open them. Max 50.
+   * Evidence URLs (drive folders, screenshots, videos…). The first ~10 are
+   * opened server-side and indexed — Google Drive folders are listed, Google
+   * Docs/Sheets exported to text, web pages stripped to text, and images are
+   * visually analyzed by the AI. Publicly-shared links work best; private or
+   * expired links are reported honestly in the analysis. Max 50.
    */
   links?: string[];
   /** Optional extra instructions/background for the analyzer (max 2000 chars). */
@@ -559,4 +562,14 @@ export interface EvidenceAnalyzeResponse {
   /** The Gemini model that produced the analysis */
   model: string;
   processingMs: number;
+  /** Server-side link indexing: which evidence URLs were opened and read */
+  linkFetch?: {
+    /** Links successfully opened and fed to the AI */
+    opened: number;
+    /** Images visually analyzed by the AI (multimodal input) */
+    images: number;
+    /** Links that could not be opened (private, expired, unsupported) */
+    failed: number;
+    notes: Array<{ url: string; ok: boolean; note: string }>;
+  };
 }
