@@ -124,6 +124,41 @@ await client.guilds.updateSettings('guild-id', { autoBanEnabled: true, logChanne
 await client.guilds.syncBans('guild-id');
 ```
 
+### AI evidence analysis (premium keys)
+
+Keys marked **premium** by BeSafe staff can drop entire raw evidence dumps — chat
+logs, moderator notes, drive links, profile links — and receive a structured case
+file: every Discord/VRChat identifier classified by role, a catalog of the evidence
+links, a plain-language ban reason ready for `bans.create()`, and a completeness
+verdict. A non-premium key receives `403`; `503` means Gemini is not configured on
+the network. Expect 10–90 seconds per call (the SDK uses an extended timeout).
+
+```ts
+const result = await client.evidence.analyze({
+  content: 'Mod report 12/28: user CoolDude (discord 123456789012345678) ...',  // up to 150k chars
+  links: ['https://drive.google.com/drive/folders/1abc'],                      // optional, max 50
+  context: 'Reported by two independent servers',                              // optional
+  subjectHint: 'CoolDude',                                                     // optional
+});
+
+const a = result.analysis;
+console.log(a.complete, a.missingInfo);      // is the case actionable? what is missing?
+console.log(a.reason);                        // plain-language ban reason
+console.log(a.primarySubject);                // { displayName, discordId, vrchatUserId }
+console.log(a.discordAccounts, a.vrchatAccounts);  // every id, classified by role
+console.log(a.evidence);                      // cataloged evidence links
+
+// Straight into enforcement when staff approve:
+if (a.complete && a.primarySubject.discordId) {
+  await client.bans.create({
+    userId: a.primarySubject.discordId,
+    reason: a.reason,
+    vrchatUserIds: a.vrchatAccounts.filter((v) => ['primary', 'alt'].includes(v.role)).map((v) => v.id),
+    evidence: a.evidence.map((e) => e.url),
+  });
+}
+```
+
 ### Applying for a key programmatically (no key required)
 
 ```ts
