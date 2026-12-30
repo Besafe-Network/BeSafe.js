@@ -537,11 +537,19 @@ export interface EvidenceAnalysis {
   };
   discordAccounts: EvidenceDiscordAccount[];
   vrchatAccounts: EvidenceVRChatAccount[];
+  /**
+   * Snowflakes found in the dump that the AI did not classify as a user
+   * account — chat-log exports are full of message/channel ids that are not
+   * people. Listed for transparency/recall so no id is ever silently dropped,
+   * but these should NOT be treated as offender accounts.
+   */
+  unclassifiedDiscordIds: string[];
   evidence: EvidenceItem[];
   counts: {
     discordAccounts: number;
     vrchatAccounts: number;
     evidenceLinks: number;
+    unclassifiedDiscordIds: number;
   };
 }
 
