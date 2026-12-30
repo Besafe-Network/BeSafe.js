@@ -471,3 +471,84 @@ export interface KeyApplicationOptions {
   /** Approximate server count */
   serverCount?: number;
 }
+
+// ---------------------------------------------------------------------------
+// AI Evidence Analysis (premium endpoints)
+// ---------------------------------------------------------------------------
+
+export interface EvidenceAnalyzeOptions {
+  /**
+   * The evidence text dump — chat logs, moderator notes, anything.
+   * Max 150,000 characters. Required unless links are provided.
+   */
+  content?: string;
+  /**
+   * Evidence URLs (drive folders, screenshots, videos…) — treated as evidence
+   * even though the AI cannot open them. Max 50.
+   */
+  links?: string[];
+  /** Optional extra instructions/background for the analyzer (max 2000 chars). */
+  context?: string;
+  /** Optional hint identifying the primary suspect — a name or id. */
+  subjectHint?: string;
+}
+
+export type EvidenceAccountRole = 'primary' | 'alt' | 'associate' | 'victim' | 'witness' | 'unknown';
+
+export interface EvidenceDiscordAccount {
+  id: string;
+  username: string;
+  role: EvidenceAccountRole;
+  profileUrl: string;
+}
+
+export interface EvidenceVRChatAccount {
+  id: string;
+  username: string;
+  role: EvidenceAccountRole;
+  profileUrl: string;
+}
+
+export interface EvidenceItem {
+  url: string;
+  type: 'drive' | 'image' | 'video' | 'document' | 'screenshot' | 'chat-log' | 'profile' | 'other';
+  /** One short sentence describing what this piece of evidence shows — may be empty for uncataloged input links */
+  description: string;
+}
+
+export interface EvidenceAnalysis {
+  /** True only when an offender identifier, evidence, and a coherent offense picture are all present */
+  complete: boolean;
+  /** Exactly what is missing for a complete case */
+  missingInfo: string[];
+  /** Plain-language ban reason — ready to pass to bans.create() */
+  reason: string;
+  /** Staff-facing summary of what the evidence shows */
+  summary: string;
+  offenses: string[];
+  severityRecommendation: 'permanent' | 'temporary' | 'watch' | 'insufficient-evidence';
+  confidence: 'high' | 'medium' | 'low';
+  primarySubject: {
+    displayName: string;
+    /** Empty when no Discord id was found for the offender */
+    discordId: string;
+    /** Empty when no VRChat id was found for the offender */
+    vrchatUserId: string;
+  };
+  discordAccounts: EvidenceDiscordAccount[];
+  vrchatAccounts: EvidenceVRChatAccount[];
+  evidence: EvidenceItem[];
+  counts: {
+    discordAccounts: number;
+    vrchatAccounts: number;
+    evidenceLinks: number;
+  };
+}
+
+export interface EvidenceAnalyzeResponse {
+  success: boolean;
+  analysis: EvidenceAnalysis;
+  /** The Gemini model that produced the analysis */
+  model: string;
+  processingMs: number;
+}

@@ -8,6 +8,8 @@ import {
   BanlistExportItem,
   BanOptions,
   BanResponse,
+  EvidenceAnalyzeOptions,
+  EvidenceAnalyzeResponse,
   GuildSettings,
   GuildSettingsResponse,
   KeyApplicationOptions,
@@ -88,6 +90,7 @@ export class BeSafeClient {
   readonly guilds: GuildsNamespace;
   readonly keys: KeysNamespace;
   readonly scamDomains: ScamDomainsNamespace;
+  readonly evidence: EvidenceNamespace;
 
   /** Cross-platform search by Discord/VRChat ID or username fragment. */
   lookup(query: string): Promise<LookupResponse> {
@@ -114,6 +117,7 @@ export class BeSafeClient {
     this.guilds = new GuildsNamespace(this.http);
     this.keys = new KeysNamespace(this.http);
     this.scamDomains = new ScamDomainsNamespace(this.http);
+    this.evidence = new EvidenceNamespace(this.http);
   }
 
   /**
@@ -133,7 +137,7 @@ export class BeSafeClient {
 // Shared request helper — turns HTTP error statuses into typed exceptions.
 // ---------------------------------------------------------------------------
 
-async function request<T>(http: AxiosInstance, method: 'get' | 'post' | 'put' | 'delete', path: string, body?: any, query?: Record<string, any>): Promise<T> {
+async function request<T>(http: AxiosInstance, method: 'get' | 'post' | 'put' | 'delete', path: string, body?: any, query?: Record<string, any>, timeoutMs?: number): Promise<T> {
   let response;
   try {
     response = await http.request({
@@ -141,7 +145,8 @@ async function request<T>(http: AxiosInstance, method: 'get' | 'post' | 'put' | 
       url: path,
       data: body,
       params: query,
-      paramsSerializer: { indexes: null }
+      paramsSerializer: { indexes: null },
+      ...(timeoutMs ? { timeout: timeoutMs } : {})
     });
   } catch (err) {
     const axErr = err as AxiosError;
@@ -359,6 +364,28 @@ class KeysNamespace {
   /** Check application status by email or requestId. No key required. */
   status(query: { email?: string; requestId?: string }): Promise<KeyStatusResponse> {
     return request<KeyStatusResponse>(this.http, 'get', '/keys/status', undefined, clean(query as any));
+  }
+}
+
+class EvidenceNamespace {
+  constructor(private readonly http: AxiosInstance) {}
+
+  /**
+   * Analyze a raw evidence dump with AI — premium keys only.
+   *
+   * Drop chat logs, moderator notes, drive links, profile links and freeform
+   * text; get back a structured case file: every Discord/VRChat identifier
+   * classified by role, a catalog of the evidence links, a plain-language ban
+   * reason ready for `bans.create()`, and a completeness verdict listing what
+   * information is still missing.
+   *
+   * Analysis is a paid AI inference over a large document — expect 10–90
+   * seconds, hence the extended 120s timeout. Throws BeSafeApiError with
+   * statusCode 403 when the key is not premium, or 503 when Gemini is not
+   * configured on the network.
+   */
+  analyze(options: EvidenceAnalyzeOptions): Promise<EvidenceAnalyzeResponse> {
+    return request<EvidenceAnalyzeResponse>(this.http, 'post', '/evidence/analyze', clean(options as any), undefined, 120_000);
   }
 }
 
