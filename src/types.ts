@@ -503,6 +503,13 @@ export interface EvidenceDiscordAccount {
   username: string;
   role: EvidenceAccountRole;
   profileUrl: string;
+  /**
+   * 'verbatim' — the id literally appears in the input or fetched link
+   * contents (regex-verified, hallucination-proof). 'image' — transcribed by
+   * the AI from a screenshot; format-valid but not machine-verifiable, treat
+   * with appropriate scrutiny.
+   */
+  provenance?: 'verbatim' | 'image';
 }
 
 export interface EvidenceVRChatAccount {
@@ -510,6 +517,8 @@ export interface EvidenceVRChatAccount {
   username: string;
   role: EvidenceAccountRole;
   profileUrl: string;
+  /** See EvidenceDiscordAccount.provenance */
+  provenance?: 'verbatim' | 'image';
 }
 
 export interface EvidenceItem {
